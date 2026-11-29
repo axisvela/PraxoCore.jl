@@ -123,18 +123,21 @@ function Agent(options::AgentOptions)
     Agent(options, options.system_prompt, merged, model_middleware)
 end
 
+const _RUN_SEQUENCE = Base.Threads.Atomic{Int}(0)
+
 function run(agent::Agent, session::Session, prompt::String)
     max_steps = agent.options.max_steps > 0 ? agent.options.max_steps : 8
-    run_id = "run-$(round(Int, time() * 1000))"
+    sequence = Base.Threads.atomic_add!(_RUN_SEQUENCE, 1)
+    run_id = "run-$(time_ns())-$(sequence)"
     messages = copy(session.messages)
     isempty(agent.system_prompt) || pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
     push!(messages, Message(Roles.USER, prompt))
     usage = Usage()
 
     before_run!(agent, RunState(run_id, prompt))
-    emit_event(agent, "run.started", session.id, run_id, nothing)
     after_run_invoked = false
     try
+        emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
             authorize(agent, Action("model.generate", session.id))
             messages = compact(agent, messages)
@@ -171,8 +174,11 @@ function run(agent::Agent, session::Session, prompt::String)
         throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
     catch error
         after_run_invoked || after_run!(agent, nothing, error)
-        emit_event(agent, "run.failed", session.id, run_id,
-                   Dict{String,Any}("error" => sprint(showerror, error)))
+        try
+            emit_event(agent, "run.failed", session.id, run_id,
+                       Dict{String,Any}("error" => sprint(showerror, error)))
+        catch
+        end
         rethrow()
     end
 end
@@ -317,8 +323,20 @@ function apply_interrupt(agent::Agent, call::ToolCall, run_id::String, session_i
 end
 
 function before_run!(agent::Agent, state)
-    for middleware in agent.middleware
-        before_run!(middleware, state)
+    entered = AbstractMiddleware[]
+    try
+        for middleware in agent.middleware
+            push!(entered, middleware)
+            before_run!(middleware, state)
+        end
+    catch error
+        for middleware in entered
+            try
+                after_run!(middleware, nothing, error)
+            catch
+            end
+        end
+        rethrow()
     end
 end
 

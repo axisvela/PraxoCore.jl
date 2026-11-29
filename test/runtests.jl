@@ -602,6 +602,84 @@ PraxoCore.authorize(::AllowAllPolicy, ::Action) = Decision(true, "")
     @test PraxoCore.run_agent(Agent(defaults), Session("s1"), "hello").output == "ok"
 end
 
+mutable struct LifecycleRecorder <: AbstractMiddleware
+    calls::Vector{String}
+end
+
+function PraxoCore.Middleware.before_run!(middleware::LifecycleRecorder, state)
+    push!(middleware.calls, "acquire")
+end
+
+function PraxoCore.Middleware.after_run!(middleware::LifecycleRecorder, result, error)
+    push!(middleware.calls, error === nothing ? "release" : "release:error")
+end
+
+mutable struct FailingSink <: AbstractSink
+    types::Vector{String}
+end
+
+FailingSink() = FailingSink(String[])
+
+function PraxoCore.emit(sink::FailingSink, event::Event)
+    push!(sink.types, event.type)
+    event.type == "run.started" && throw(PraxoError("SINK_FAILED", "sink unavailable"))
+end
+
+mutable struct FailingBefore <: AbstractMiddleware
+    calls::Vector{String}
+end
+
+function PraxoCore.Middleware.before_run!(middleware::FailingBefore, state)
+    push!(middleware.calls, "before")
+    throw(PraxoError("STARTUP_FAILED", "startup failed"))
+end
+
+function PraxoCore.Middleware.after_run!(middleware::FailingBefore, result, error)
+    push!(middleware.calls, "after")
+end
+
+@testset "PraxoCore run ids" begin
+    first = PraxoCore.run_agent(Agent(AgentOptions(StaticModel("ok"))), Session("s1"), "hi")
+    second = PraxoCore.run_agent(Agent(AgentOptions(StaticModel("ok"))), Session("s1"), "hi")
+    @test first.run_id != second.run_id
+end
+
+@testset "PraxoCore startup failure cleanup" begin
+    first = LifecycleRecorder(String[])
+    second = FailingBefore(String[])
+    options = AgentOptions(StaticModel("ok"))
+    push!(options.middleware, first)
+    push!(options.middleware, second)
+    error = try
+        PraxoCore.run_agent(Agent(options), Session("s1"), "go")
+        nothing
+    catch caught
+        caught
+    end
+    @test error isa PraxoError
+    @test error.code == "STARTUP_FAILED"
+    @test first.calls == ["acquire", "release:error"]
+    @test second.calls == ["before", "after"]
+end
+
+@testset "PraxoCore startup event cleanup" begin
+    recorder = LifecycleRecorder(String[])
+    sink = FailingSink()
+    options = AgentOptions(StaticModel("ok"))
+    options.events = sink
+    push!(options.middleware, recorder)
+    error = try
+        PraxoCore.run_agent(Agent(options), Session("s1"), "go")
+        nothing
+    catch caught
+        caught
+    end
+    @test error isa PraxoError
+    @test error.code == "SINK_FAILED"
+    @test recorder.calls == ["acquire", "release:error"]
+    @test sink.types == ["run.started", "run.failed"]
+end
+
 mutable struct HitlModel <: AbstractModel
     turns::Int
     echo_tool::Bool
