@@ -5,6 +5,7 @@ using ..Models
 using ..Errors
 
 export AbstractSink, MultiSink, FilterSink, emit
+import Base: put!
 export MemoryStore, put!, search
 export CheckpointAllowlist, register!, marshal, unmarshal
 export PathChecker, check, allowed
