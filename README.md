@@ -1,7 +1,6 @@
 # PraxoCore.jl
 
 [![CI](https://github.com/axisvela/PraxoCore.jl/actions/workflows/ci.yml/badge.svg)](https://github.com/axisvela/PraxoCore.jl/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/axisvela/PraxoCore.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/axisvela/PraxoCore.jl)
 
 PraxoCore is the Julia implementation of the PRAXO-CORE agent contract. It
 provides a native agent loop, tool registration, policy hooks, human-in-the-loop
@@ -43,6 +42,8 @@ print(result.output)  # hello
 Tools are registered on the options object:
 
 ```julia
+using PraxoCore
+
 tools = ToolRegistry()
 register!(tools, FuncTool("echo", "Echo the arguments", arguments -> arguments))
 
@@ -68,6 +69,8 @@ Pkg.test()
 The test suite covers the eleven shared vector groups, provider tool-result
 buffering, and the native adapters. CI runs the same suite with coverage on every
 push and pull request.
+Each successful CI run retains an LCOV coverage report in its `coverage-1.13`
+artifact, downloadable from the run's summary page.
 
 ## Scope and limits
 

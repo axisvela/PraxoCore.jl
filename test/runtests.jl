@@ -2,6 +2,7 @@ using Test
 using PraxoCore
 
 include("provider_results.jl")
+include("publication.jl")
 
 @testset "PraxoCore wire" begin
     @testset "toolcall" begin
