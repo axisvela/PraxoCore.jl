@@ -1,0 +1,417 @@
+module AgentRuntime
+
+using ..Json
+using ..Models
+import ..Models: generate
+using ..Errors
+using ..Hitl
+using ..Runtime
+import ..Runtime: register!
+using ..Middleware
+import ..Middleware: middleware_name
+import ..Middleware: before_run!, before_model!, after_model!, before_tool!, after_tool!, after_run!
+
+export AbstractModel, generate, StaticModel
+export AbstractTool, FuncTool, ToolRegistry
+export AbstractPolicy, authorize
+export AgentOptions, Agent, run, toolspecs, RunState
+
+struct StaticModel <: AbstractModel
+    content::String
+end
+
+generate(model::StaticModel, ::Request) = Response(message_assistant(model.content))
+
+abstract type AbstractTool end
+tool_name(::AbstractTool) = ""
+tool_description(::AbstractTool) = ""
+invoke(::AbstractTool, ::Dict{String,Any}) = error("tool does not implement invoke")
+
+struct FuncTool <: AbstractTool
+    name::String
+    description::String
+    func::Function
+    parameters::Union{Nothing,Dict{String,Any}}
+end
+
+FuncTool(name::String, description::String, func::Function) =
+    FuncTool(name, description, func, nothing)
+
+tool_name(tool::FuncTool) = tool.name
+tool_description(tool::FuncTool) = tool.description
+tool_parameters(::AbstractTool) = nothing
+tool_parameters(tool::FuncTool) = tool.parameters
+invoke(tool::FuncTool, arguments::Dict{String,Any}) = tool.func(arguments)
+
+mutable struct ToolRegistry
+    tools::Dict{String,AbstractTool}
+end
+
+ToolRegistry() = ToolRegistry(Dict{String,AbstractTool}())
+
+register!(registry::ToolRegistry, tool::AbstractTool) = (registry.tools[tool_name(tool)] = tool)
+get(registry::ToolRegistry, name::String) =
+    haskey(registry.tools, name) ? registry.tools[name] :
+    throw(PraxoError("TOOL_NOT_FOUND", "tool not found: $(name)"))
+
+function specs(registry::ToolRegistry)
+    specs_list = [ToolSpec(tool_name(tool), tool_description(tool), tool_parameters(tool), nothing)
+                  for tool in Base.values(registry.tools)]
+    sort!(specs_list, by = tool -> tool.name)
+    specs_list
+end
+
+abstract type AbstractPolicy end
+authorize(::AbstractPolicy, ::Action) = Decision(true, "")
+
+mutable struct AgentOptions
+    model::AbstractModel
+    tools::Union{Nothing,ToolRegistry}
+    events::Union{Nothing,AbstractSink}
+    policy::Union{Nothing,AbstractPolicy}
+    system_prompt::String
+    context::Union{Nothing,ContextBudget}
+    middleware::Vector{AbstractMiddleware}
+    model_middleware::Vector{Function}
+    structured_output::Union{Nothing,StructuredOutput}
+    allowed_tools::Vector{String}
+    tool_selector::Union{Nothing,ToolSelector}
+    pii_redactor::Union{Nothing,PiiRedactor}
+    model_call_limit::Int
+    tool_call_limit::Int
+    fallback_model::Union{Nothing,AbstractModel}
+    tool_choice::Union{Nothing,String}
+    response_format::Union{Nothing,Dict{String,Any}}
+    max_steps::Int
+    max_tokens::Int
+    interrupt_on::Set{String}
+    on_interrupt_decision::Union{Nothing,Function}
+    on_interrupt::Union{Nothing,Function}
+    on_delta::Union{Nothing,Function}
+    require_policy::Bool
+    require_tool_scope::Bool
+end
+
+function AgentOptions(model::AbstractModel;
+                      require_policy::Bool = false,
+                      require_tool_scope::Bool = false,
+                      interrupt_on = String[],
+                      on_interrupt_decision = nothing,
+                      on_interrupt = nothing,
+                      on_delta = nothing)
+    AgentOptions(model, nothing, nothing, nothing, "", nothing,
+        AbstractMiddleware[], Function[], nothing, String[], nothing, nothing,
+        0, 0, nothing, nothing, nothing, 8, 0, Set{String}(interrupt_on),
+        on_interrupt_decision, on_interrupt, on_delta, require_policy,
+        require_tool_scope)
+end
+
+mutable struct Agent
+    options::AgentOptions
+    system_prompt::String
+    middleware::Vector{AbstractMiddleware}
+    model_middleware::Vector{Function}
+end
+
+function Agent(options::AgentOptions)
+    options.require_policy && options.policy === nothing &&
+        throw(PraxoError("AGENT_INVALID_OPTIONS", "agent: require policy: policy is required"))
+    options.require_tool_scope && isempty(options.allowed_tools) &&
+        throw(PraxoError("AGENT_INVALID_OPTIONS", "agent: require tool scope: allowed_tools must not be empty"))
+    middleware = AbstractMiddleware[]
+    append!(middleware, options.middleware)
+    options.structured_output === nothing || push!(middleware, options.structured_output)
+    options.tool_selector === nothing || push!(middleware, ToolSelectionMiddleware(options.tool_selector))
+    options.pii_redactor === nothing || push!(middleware, PiiMiddleware(options.pii_redactor))
+    (options.model_call_limit > 0 || options.tool_call_limit > 0) &&
+        push!(middleware, CallLimitMiddleware(options.model_call_limit, options.tool_call_limit))
+    merged = merge_middleware(middleware)
+    model_middleware = copy(options.model_middleware)
+    options.fallback_model === nothing || push!(model_middleware, fallback_model(options.fallback_model))
+    Agent(options, options.system_prompt, merged, model_middleware)
+end
+
+const _RUN_SEQUENCE = Base.Threads.Atomic{Int}(0)
+
+function run(agent::Agent, session::Session, prompt::String)
+    max_steps = agent.options.max_steps > 0 ? agent.options.max_steps : 8
+    sequence = Base.Threads.atomic_add!(_RUN_SEQUENCE, 1)
+    run_id = "run-$(time_ns())-$(sequence)"
+    messages = copy(session.messages)
+    isempty(agent.system_prompt) || pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
+    push!(messages, Message(Roles.USER, prompt))
+    usage = Usage()
+
+    before_run!(agent, RunState(run_id, prompt))
+    after_run_invoked = false
+    try
+        emit_event(agent, "run.started", session.id, run_id, nothing)
+        for step in 1:max_steps
+            authorize(agent, Action("model.generate", session.id))
+            messages = compact(agent, messages)
+            request = Request(messages, toolspecs(agent), agent.options.tool_choice,
+                              agent.options.response_format, 0.0)
+            call = ModelCall(run_id, session.id, request)
+            before_model!(agent, call)
+            response = if call.skip
+                call.response === nothing && throw(PraxoError("AGENT_MIDDLEWARE", "agent: skipped without response"))
+                call.response
+            else
+                agent.options.on_delta === nothing ?
+                    generate_chain(agent, call.request) :
+                    generate_chain_stream(agent, call.request, agent.options.on_delta)
+            end
+            after_model!(agent, call, response)
+            usage = plus(usage, response.usage)
+            if agent.options.max_tokens > 0 &&
+               usage.input_tokens + usage.output_tokens > agent.options.max_tokens
+                throw(PraxoError("AGENT_MAX_TOKENS", "agent: token budget exceeded"))
+            end
+            push!(messages, response.message)
+            if isempty(response.message.tool_calls)
+                result = RunResult(run_id, something(response.message.content, ""), step, usage)
+                after_run_invoked = true
+                after_run!(agent, result, nothing)
+                emit_event(agent, "run.completed", session.id, run_id, nothing)
+                return result
+            end
+            for tool_call in response.message.tool_calls
+                push!(messages, invoke_tool(agent, tool_call, run_id, session.id))
+            end
+        end
+        throw(PraxoError("AGENT_MAX_STEPS", "agent: maximum steps exceeded"))
+    catch error
+        after_run_invoked || after_run!(agent, nothing, error)
+        try
+            emit_event(agent, "run.failed", session.id, run_id,
+                       Dict{String,Any}("error" => sprint(showerror, error)))
+        catch
+        end
+        rethrow()
+    end
+end
+
+function compact(agent::Agent, messages::Vector{Message})
+    budget = agent.options.context
+    budget === nothing && return messages
+    budget.max_tokens == 0 && return messages
+    output, ok = compact(budget, messages)
+    ok || throw(PraxoError("AGENT_CONTEXT_BUDGET", "agent: context budget cannot fit"))
+    output
+end
+
+function toolspecs(agent::Agent)
+    agent.options.tools === nothing && return ToolSpec[]
+    values = specs(agent.options.tools)
+    isempty(agent.options.allowed_tools) ? values :
+        [tool for tool in values if tool.name in agent.options.allowed_tools]
+end
+
+function generate_chain(agent::Agent, request::Request)
+    handler = req -> generate(agent.options.model, req)
+    for middleware in reverse(agent.model_middleware)
+        handler = middleware(handler)
+    end
+    handler(request)
+end
+
+function generate_stream(model::AbstractModel, request::Request, on_delta::Function)
+    response = generate(model, request)
+    content = response.message.content
+    if content !== nothing && !isempty(content)
+        on_delta(content)
+    end
+    return response
+end
+
+function generate_chain_stream(agent::Agent, request::Request, on_delta::Function)
+    handler = req -> generate_stream(agent.options.model, req, on_delta)
+    for middleware in reverse(agent.model_middleware)
+        handler = middleware(handler)
+    end
+    handler(request)
+end
+
+struct InterruptOutcome
+    skip::Bool
+    response::String
+    call::ToolCall
+    edited::Bool
+end
+
+function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::String)
+    original_name = call.name
+    original_arguments = deepcopy(call.arguments)
+    (isempty(agent.options.allowed_tools) || original_name in agent.options.allowed_tools) ||
+        throw(PraxoError("AGENT_TOOL_NOT_ALLOWED",
+            "agent: tool $(original_name) is not allowed"))
+    authorize(agent, Action("tool.invoke", session_id, original_name, original_arguments))
+    agent.options.tools === nothing &&
+        throw(PraxoError("TOOL_NOT_FOUND", "tool $(original_name) is not registered"))
+    context = ToolCallContext(run_id, session_id, call)
+    before_tool!(agent, context)
+    if context.skip
+        return finish_tool(agent, context, context.result, context.error, context.call.id)
+    end
+    outcome = apply_interrupt(agent, context.call, run_id, session_id)
+    if outcome.skip
+        context.call = outcome.call
+        return finish_tool(agent, context, outcome.response, nothing, outcome.call.id)
+    end
+    active = outcome.call
+    context.call = active
+    (isempty(agent.options.allowed_tools) || active.name in agent.options.allowed_tools) ||
+        throw(PraxoError("AGENT_TOOL_NOT_ALLOWED",
+            "agent: tool $(active.name) is not allowed"))
+    if outcome.edited || active.name != original_name ||
+       !Json.equals(active.arguments, original_arguments)
+        authorize(agent, Action("tool.invoke", session_id, active.name, active.arguments))
+    end
+    tool = get(agent.options.tools, active.name)
+    emit_event(agent, "tool.call", session_id, run_id,
+               Dict{String,Any}("name" => active.name, "arguments" => active.arguments))
+    value = nothing
+    error = nothing
+    try
+        value = invoke(tool, active.arguments)
+    catch exception
+        error = exception isa PraxoError ? exception :
+            PraxoError("TOOL_ERROR", sprint(showerror, exception))
+    end
+    finish_tool(agent, context, value, error, active.id)
+end
+
+function finish_tool(agent::Agent, context::ToolCallContext, value, error, tool_id::String)
+    result = ToolResult(value, error)
+    after_tool!(agent, context, result)
+    result.error !== nothing && throw(result.error)
+    Message(Roles.TOOL, Json.stringify(result.value), ContentBlock[], ToolCall[], tool_id)
+end
+
+function apply_interrupt(agent::Agent, call::ToolCall, run_id::String, session_id::String)
+    if !(call.name in agent.options.interrupt_on)
+        return InterruptOutcome(false, "", call, false)
+    end
+    if agent.options.on_interrupt_decision === nothing && agent.options.on_interrupt === nothing
+        throw(PraxoError("AGENT_INTERRUPT_UNHANDLED",
+            "agent: approval handler not configured: $(call.name)"))
+    end
+    emit_event(agent, "tool.interrupt", session_id, run_id,
+               Dict{String,Any}("name" => call.name, "arguments" => call.arguments))
+    interrupt = Interrupt(run_id, session_id, call)
+    if agent.options.on_interrupt_decision !== nothing
+        decision = agent.options.on_interrupt_decision(interrupt)
+        decision isa InterruptDecision ||
+            throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
+                "agent: invalid interrupt decision"))
+        if decision.action == INTERRUPT_APPROVE
+            return InterruptOutcome(false, "", call, false)
+        elseif decision.action == INTERRUPT_EDIT
+            decision.arguments === nothing &&
+                throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
+                    "agent: edit requires arguments"))
+            active = ToolCall(call.id, call.name, deepcopy(decision.arguments))
+            return InterruptOutcome(false, "", active, true)
+        elseif decision.action == INTERRUPT_REJECT
+            throw(PraxoError("AGENT_APPROVAL_DENIED",
+                "agent: tool call denied by approval: $(call.name): $(decision.reason)"))
+        elseif decision.action == INTERRUPT_RESPOND
+            return InterruptOutcome(true, decision.response, call, false)
+        end
+        throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
+            "agent: invalid interrupt decision: $(decision.action)"))
+    end
+    approved = agent.options.on_interrupt(interrupt)
+    approved isa Bool ||
+        throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
+            "agent: invalid interrupt decision"))
+    approved || throw(PraxoError("AGENT_APPROVAL_DENIED",
+        "agent: tool call denied by approval: $(call.name)"))
+    InterruptOutcome(false, "", call, false)
+end
+
+function before_run!(agent::Agent, state)
+    entered = AbstractMiddleware[]
+    try
+        for middleware in agent.middleware
+            push!(entered, middleware)
+            before_run!(middleware, state)
+        end
+    catch error
+        for middleware in entered
+            try
+                after_run!(middleware, nothing, error)
+            catch
+            end
+        end
+        rethrow()
+    end
+end
+
+function before_model!(agent::Agent, call::ModelCall)
+    for middleware in agent.middleware
+        before_model!(middleware, call)
+        call.skip && break
+    end
+end
+
+function after_model!(agent::Agent, call::ModelCall, response::Response)
+    for middleware in agent.middleware
+        after_model!(middleware, call, response)
+    end
+end
+
+function before_tool!(agent::Agent, call::ToolCallContext)
+    for middleware in agent.middleware
+        before_tool!(middleware, call)
+        call.skip && break
+    end
+end
+
+function after_tool!(agent::Agent, call::ToolCallContext, result::ToolResult)
+    for middleware in agent.middleware
+        after_tool!(middleware, call, result)
+    end
+end
+
+function after_run!(agent::Agent, result, error)
+    for middleware in agent.middleware
+        after_run!(middleware, result, error)
+    end
+end
+
+function authorize(agent::Agent, action::Action)
+    agent.options.policy === nothing && return
+    decision = authorize(agent.options.policy, action)
+    decision.allowed || throw(PraxoError("AGENT_POLICY_DENIED",
+        "agent: $(action.kind) denied: $(decision.reason)"))
+end
+
+function emit_event(agent::Agent, type::String, session_id::String, run_id::String, data)
+    agent.options.events === nothing && return
+    emit(agent.options.events, Event(type, session_id, run_id, data, nothing))
+end
+
+function merge_middleware(items::Vector{AbstractMiddleware})
+    output = AbstractMiddleware[]
+    positions = Dict{String,Int}()
+    for item in items
+        name = middleware_name(item)
+        if isempty(name)
+            push!(output, item)
+        elseif haskey(positions, name)
+            output[positions[name]] = item
+        else
+            positions[name] = length(output) + 1
+            push!(output, item)
+        end
+    end
+    output
+end
+
+struct RunState
+    run_id::String
+    prompt::String
+end
+
+end
