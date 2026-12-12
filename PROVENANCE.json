@@ -45,7 +45,7 @@
     "language/julia/test/provider_results.jl": "50a64c768a1eaaf2865e4050ef3a580ba5c6f00e456835bd6e6188c9f21d043e",
     "language/julia/test/publication.jl": "a41a31da03c82cadf2a7422e727b5ffde3ca341e0b554117ffa464b71a6b9c97",
     "language/julia/test/runtests.jl": "9a6ea9c3a5f99c3081069eba8c9b49015a2877cef1f1f27fb8dfb2defb5eaa63",
-    "scripts/languages/julia/README.md": "01a858eb5c498ed32d75e443300977452ec809acf15b3595e5714a13865354d4",
+    "scripts/languages/julia/README.md": "59d5e398fe1141f76af7591dc89b743aba3071449355ed4f56f281f2fdff3900",
     "scripts/languages/julia/build_julia_package.py": "1d786c4778973e03aaf2af26903ea232c5e49cc138617dd7493f3f333f055b10",
     "spec/SPEC_VERSION": "d915cc95d6ca8f47ae297713ed46d4e5c5d99ddd29fc3c61e263bdf305f2b5b0",
     "spec/contract-versions.json": "d958a963c76a9203120879c4e7a7983de7167f2f0d12458763e2faa744c05cbf",
