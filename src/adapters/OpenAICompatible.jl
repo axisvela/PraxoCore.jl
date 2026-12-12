@@ -135,7 +135,7 @@ function parse_response(data::AbstractDict)
 end
 
 function bounded(body::AbstractString)
-    return length(body) > 512 ? body[1:512] : String(body)
+    return first(body, 512)
 end
 
 function default_transport(adapter::OpenAICompatibleModel, path::String,

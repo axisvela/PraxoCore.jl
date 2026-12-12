@@ -1,91 +1,74 @@
-# PraxoCore.jl
+# PRAXO-CORE Julia
 
-[![CI](https://github.com/axisvela/PraxoCore.jl/actions/workflows/ci.yml/badge.svg)](https://github.com/axisvela/PraxoCore.jl/actions/workflows/ci.yml)
-
-PraxoCore is the Julia implementation of the PRAXO-CORE agent contract. It
-provides a native agent loop, tool registration, policy hooks, human-in-the-loop
-interrupts, checkpoints, memory, events, and middleware. Optional adapters cover
-OpenAI-compatible, Anthropic, and Gemini endpoints, plus MCP, OpenTelemetry,
-Harmovela, retriever, and delegation seams.
-
-The package targets `SPEC_VERSION` `0.2.0` and Julia 1.13.
+PRAXO-CORE (praxo-core, praxocore) is an embeddable, MIT-licensed native Julia
+AI agent framework. This standalone source package is version `0.14.0`.
+It includes agent execution, tools, policy hooks, human-in-the-loop approval,
+checkpoints, provider adapters and execution events.
 
 ## Installation
 
-General registration is pending. Until it is accepted, install from the
-repository:
+Requires Julia 1.13 or later and JSON.jl 0.21. General Registry publication is
+pending. Install from a standalone repository revision, not a monorepo subdirectory:
 
 ```julia
 using Pkg
-Pkg.develop(url = "https://github.com/axisvela/PraxoCore.jl")
+Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="<verified-commit>")
 ```
 
-Once registered, the normal install will be:
+Replace `<verified-commit>` with a reviewed commit containing this version.
+This local builder does not update that repository. A pending remote 0.11 source
+is not this 0.13 package; do not assume a matching remote revision or tag exists.
+Installation and dependency resolution may require network access.
 
-```julia
-using Pkg
-Pkg.add("PraxoCore")
-```
+## Offline Quickstart
 
-## Quick start
+After installation, this example uses no network, credentials or external tools:
 
 ```julia
 using PraxoCore
 
-model = StaticModel("hello")
-agent = Agent(AgentOptions(model))
-result = run_agent(agent, Session("demo"), "hi")
-
-print(result.output)  # hello
+options = AgentOptions(StaticModel("Hello from Julia"))
+result = run_agent(Agent(options), Session("quickstart"), "Say hello")
+@assert result.output == "Hello from Julia"
+println(result.output)
 ```
 
-Tools are registered on the options object:
+The legacy `AgentOptions` defaults do not require a policy or tool scope. This
+example registers no tools and performs no external actions. For governed
+execution, configure policy and an explicit tool scope; the candidate execution
+API has separate fail-closed governance defaults. Policy hooks are not a sandbox.
 
-```julia
-using PraxoCore
+## Tutorials And Applications
 
-tools = ToolRegistry()
-register!(tools, FuncTool("echo", "Echo the arguments", arguments -> arguments))
+- [Scenario tutorials](https://github.com/axisvela/praxo-core/tree/main/language/julia/Tutorial)
+- [Mechanism examples](https://github.com/axisvela/praxo-core/tree/main/language/julia/examples)
+- [Scientific computing copilot](https://github.com/axisvela/praxo-core/tree/main/language/julia/application): source and deterministic tests, not portfolio acceptance or registry publication.
+- [Julia documentation](https://axisvela.github.io/praxo-core/languages/julia/)
 
-options = AgentOptions(StaticModel("done"))
-options.tools = tools
-options.allowed_tools = ["echo"]
-agent = Agent(options)
-```
+## Verification
 
-A tool call is authorized before it runs. Policy hooks receive the final tool
-name and arguments, so middleware and human edits are checked again.
+The package contains the full canonical `src/` and `test/` trees, conformance
+scripts and their shared fixtures. Only the two monorepo fixture-root lookups
+listed in `PROVENANCE.json` are relocated to the package root. Inputs are
+normalized to LF. No monorepo `Manifest.toml` or native build artifacts are bundled.
 
-## Testing
+From this standalone directory, `julia --project=. -e 'using Pkg; Pkg.test()'`
+runs the package tests, including public dispatch and loopback Downloads HTTP
+regressions. `julia --project=. conformance/run.jl` runs bundled contract vectors.
+The canonical CI additionally develops this package into a fresh consumer
+environment before calling `Pkg.test("PraxoCore")`.
 
-From a checkout:
+The optional Kelivela integration test requires its separately installed SDK;
+it is not part of `Pkg.test`. Process-host integration checks and external
+provider acceptance are not established by package tests. Checkpoints do not
+provide external transactions or exactly-once execution.
 
-```julia
-using Pkg
-Pkg.activate(".")
-Pkg.test()
-```
+## Community
 
-The test suite covers the eleven shared vector groups, provider tool-result
-buffering, and the native adapters. CI runs the same suite with coverage on every
-push and pull request.
-Each successful CI run retains an LCOV coverage report in its `coverage-1.13`
-artifact, downloadable from the run's summary page.
+- [Issues](https://github.com/axisvela/praxo-core/issues)
+- [Discussions](https://github.com/axisvela/praxo-core/discussions)
+- [Security](https://github.com/axisvela/praxo-core/blob/main/SECURITY.md)
+- [MIT license](LICENSE)
 
-## Scope and limits
-
-- The agent loop is synchronous and caller-driven.
-- Checkpoints are recovery hints, not transactions or exactly-once effects.
-- Provider credentials, retries, durable storage, and authorization policy
-  remain application-owned.
-- The Julia package is not the reference implementation and does not claim full
-  Go feature parity.
-- Optional provider adapters can use `Downloads` transports; inject a transport
-  for deterministic tests.
-
-## Links
-
-- Framework repository: <https://github.com/axisvela/praxo-core>
-- Documentation: <https://axisvela.github.io/praxo-core/languages/julia/>
-- Issues: <https://github.com/axisvela/PraxoCore.jl/issues>
-- License: MIT
+Staging and consistency checks are local evidence only, not proof of remote
+synchronization, registry availability, live-provider verification or production readiness.

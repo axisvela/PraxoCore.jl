@@ -130,7 +130,7 @@ function default_stream_transport(adapter::AnthropicModel, path::String,
         throw(PraxoError("PROVIDER_HTTP", "provider request failed"))
     (response.status < 200 || response.status >= 300) &&
         throw(PraxoError("PROVIDER_HTTP",
-            "provider returned HTTP $(response.status): $(bounded(response.body))"))
+            "provider returned HTTP $(response.status): $(first(response.body, 512))"))
     return response.body
 end
 

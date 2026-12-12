@@ -3,9 +3,9 @@ module Runtime
 using ..Json
 using ..Models
 using ..Errors
+import Base: put!
 
 export AbstractSink, MultiSink, FilterSink, emit
-import Base: put!
 export MemoryStore, put!, search
 export CheckpointAllowlist, register!, marshal, unmarshal
 export PathChecker, check, allowed

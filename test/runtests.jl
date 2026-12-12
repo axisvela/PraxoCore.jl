@@ -1,9 +1,12 @@
 using Test
 using PraxoCore
-
-include("provider_results.jl")
 include("publication.jl")
-
+include("http_transport.jl")
+include("provider_results.jl")
+include("candidate.jl")
+include("candidate_errors.jl")
+include("execution.jl")
+include("portable_config.jl")
 @testset "PraxoCore wire" begin
     @testset "toolcall" begin
         call = ToolCallParser.parse_toolcall("{\"name\":\"echo\",\"input\":{\"text\":\"hi\"}}")
