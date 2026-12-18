@@ -7,7 +7,7 @@ human-in-the-loop approval, checkpoints, events, memory, adapters, and an
 in-process agent loop.
 
 - `SPEC_VERSION`: `0.3.0`
-- Package version: `0.14.0`
+- Package version: `0.16.0`
 - Tier: Core
 - License: MIT
 - Runtime: Julia 1.13 or newer; JSON.jl 0.21
@@ -26,14 +26,14 @@ reviewed split tag or commit:
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="0.14.0")
+Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev="0.16.0")
 ```
 
-For local development from the canonical monorepo:
+For development from the package directory:
 
 ```julia
 using Pkg
-Pkg.develop(path="language/julia")
+Pkg.develop(path=".")
 ```
 
 Installation and dependency resolution may require network access. Do not
@@ -249,7 +249,7 @@ exactly-once effects. Policy hooks do not constitute a sandbox.
 - Machine-readable entry: [llms.txt](llms.txt) and [llms.md](llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
 - Registry: [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl)
-- Source tag: `julia/v0.14.0`; split tag: `0.14.0`
+- Source tag: `julia/v0.16.0`; split tag: `0.16.0`
 
 ## Community
 
