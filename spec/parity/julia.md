@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`julia/v0.16.0` ships the core loop and releases the execution contract
+`julia/v0.17.0` ships the core loop and releases the execution contract
 `SPEC_VERSION` 0.3.0. The Core passes all eleven active vector groups, its core
 and named execution tests, its released public API snapshot, and an isolated
 packaged consumer. `partial` marks a surface that covers the vector behavior and
@@ -18,6 +18,7 @@ surface with no Julia equivalent claim.
 | `model.Response` | `Response` | parity | P1 |
 | `model.Usage` | `Usage` | parity | P1 |
 | `tool.Tool` | `AbstractTool` | parity | P1 |
+| `tool.SpecProvider` | `tool_spec` | parity | P1 |
 | `tool.Registry` | `ToolRegistry` | parity | P1 |
 | `event.Event` | `Event` | parity | P1 |
 | `event.Sink` | `AbstractSink` | parity | P1 |

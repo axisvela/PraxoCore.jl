@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.17.0 - 2026-12-19
+
+Source tag `julia/v0.17.0`.
+
+- Align JSON Schema subset validation beyond the shared vectors.
+- Expose the tool SpecProvider contract and registry spec metadata.
+
+- Declare the `Random` standard-library dependency and test plugins through the
+  installed package entry rather than a direct source include.
+- Generate plugin tokens with OS entropy and validate response correlation.
+  Supply required plugin environment variables explicitly; Windows/libuv may
+  still retain system and user-environment variables.
+
 ## 0.16.0 - 2026-12-18
 
 Source tag `julia/v0.16.0`.
