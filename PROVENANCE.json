@@ -1,10 +1,10 @@
 {
   "generator": "scripts/languages/julia/build_julia_package.py",
   "inputs_lf_sha256": {
-    "language/julia/CHANGELOG.md": "94c0cabfebf49e07226e0ccc1b2855de0a7fe8b5edb913bd6cb3e651eda2717e",
+    "language/julia/CHANGELOG.md": "bd9f47fc9f3b201c760e23d62699582f2ec0cab9837b8362822fde473f32fb0e",
     "language/julia/LICENSE": "59324f426bcbfe5c8952892695c43510d757b598143b62d615165291265b48d1",
-    "language/julia/Project.toml": "f998702fcbfb25a193652e92eacc7b298e1a563689f6887f1502921bfaf32ca5",
-    "language/julia/VERSION": "c8a0b260ae19ebf512eba78a3fd1f0873c790554f6d3ed11f0fa04548f5aa0e5",
+    "language/julia/Project.toml": "66dfd133fcc4f444e964950f10d219c123adbfb0313f092a85f58796695884a0",
+    "language/julia/VERSION": "9ee118c5b49b6c7b1c1b7e2bfc322a7619f8bc84e5ea50d17183e178f6768293",
     "language/julia/conformance/contract.jl": "7f5229f43f6bdd6710d28acc0db80dbbb27201e33e2493b07b1391110fe772fb",
     "language/julia/conformance/core.jl": "c33b63c23f32729ae6be4ee5fb4ba55812fb5b657e73b99adfb598d4f6a0abf1",
     "language/julia/conformance/run.jl": "9bf19b73dcd3a5d15cbdd694f14d74ffde98e0ab05f17afcd51d9a2d67094aad",
@@ -16,13 +16,13 @@
     "language/julia/src/Hitl.jl": "3b49deb290382ecf3cc7c166753f616c4aea77da68919314d8576ef3783d8e73",
     "language/julia/src/Json.jl": "734aef1c81602a13045632f2dcd1a2ac09e9d9cb09012ee3eb8fec99041d16ca",
     "language/julia/src/JsonSchema.jl": "5db79d1dc7ac25227afec5a7d1fe7ceda9db54542277f08dd62e7c24f6fd75cb",
-    "language/julia/src/Middleware.jl": "846fd4cdf06f643b391beeb1907d9a41137ca2d94a39ee7ce4d7ba3e1c1c39db",
+    "language/julia/src/Middleware.jl": "907f729489c2e5a24fbad0a7d81ed312b64bf39554029cfc6f937dbebf11f05a",
     "language/julia/src/Models.jl": "9cd43fe6946d6a441b50625c20ed8c0e87c7c945ddef145b9a1a2686ea8a6a35",
     "language/julia/src/PatternComplexity.jl": "73d2306651ae740ef05fcd89dc47fd8081cbaf5c34a58632aa676ec83b56a42e",
     "language/julia/src/Plugin.jl": "4a77b9133f307936790082fb5c78ce06789164ab76c793b1b6a1c5d43dd483ef",
     "language/julia/src/PluginProcess.jl": "28992539a63caba5b48f2e45e6d4248d3cdc5eafdbbdb05677a39f46a0f32deb",
     "language/julia/src/PortablePattern.jl": "3cac3d02f89063d1e13a96a24f359209eb42ac140cfee15abe32995e292379f3",
-    "language/julia/src/PraxoCore.jl": "d5e791aea55746cd9bdaa48a0a4cdb46ed52dd90cfadbe3570f38000fc8f1194",
+    "language/julia/src/PraxoCore.jl": "2f5d92f4cf5ee6d73b47df5dbf890cacc4976fc89e89d5a64809403f36a3c82d",
     "language/julia/src/PraxoHttp.jl": "69dedee0e420bf54d61a18ba0f71251e1efdade8767a4c7bda9dffb292d36ca0",
     "language/julia/src/Retriever.jl": "eda3564a578532ff70dff62a48482969b4824464c72e2837991cb79db96cc058",
     "language/julia/src/Runtime.jl": "8856adc720639628a1ba9133a5a4dd8f9a9d4db9340890f64a48712a451311aa",
@@ -33,7 +33,7 @@
     "language/julia/src/adapters/Kelivela.jl": "ebb0a3dc8ddaaa8a9851e787918dbd73ee1fe6bc958c4c4949027efec2556fe4",
     "language/julia/src/adapters/Mcp.jl": "44518dba9a8e29aa9e7a6ec0e4a3692a693d0ad42bd3143b506908c2ebf3e2e0",
     "language/julia/src/adapters/OpenAICompatible.jl": "e01771954341c05134b4c68aeafc03db170ec756eae509caf1bbb63f45216183",
-    "language/julia/src/adapters/Otel.jl": "55f3a7175ec25e15dcb10b79609433f4d28141b83889a75ff85eeed61f922478",
+    "language/julia/src/adapters/Otel.jl": "b61a50d502e6b437240675b302e5037a9e4cfea1977f60a4c8a678c953f16e5f",
     "language/julia/src/candidate/Boundary.jl": "ebe4531fe0b72c1e9343b68331a4ba82b0bba24cb57d3601fe69fc1f9d26587e",
     "language/julia/src/candidate/Cancellation.jl": "afcc8c520c9f473f2a152dbac6340cbd24c2ecf40164f31cd98ab7f58ac9d754",
     "language/julia/src/candidate/Execution.jl": "df6a02585b76d126c22242bdfaa190ec8109830d6c51e9d0f2ce93bf5b00f6bc",
@@ -49,7 +49,7 @@
     "language/julia/test/portable_config.jl": "2863432c0f11d30230cc6696305e297df68877e2c97942830dc185001b6cd73c",
     "language/julia/test/provider_results.jl": "50a64c768a1eaaf2865e4050ef3a580ba5c6f00e456835bd6e6188c9f21d043e",
     "language/julia/test/publication.jl": "a41a31da03c82cadf2a7422e727b5ffde3ca341e0b554117ffa464b71a6b9c97",
-    "language/julia/test/runtests.jl": "08c19c2e67872be09d3fcb1d8ac60cd508864dc9ed227016013f5b1a721129ca",
+    "language/julia/test/runtests.jl": "65e59630be3a2f12451d93d9674b32313afd841488877c5073738e942f094e49",
     "language/julia/test/stream.jl": "9bed594dc830fe2b82375a9791a6a4ce345bb647162fa1a01754d8e02b371e60",
     "language/julia/tool/portable_config.jl": "dcc8626f57d8ecf187812b6c6e4385a6102528e0d1774618484c2db3f79efd58",
     "scripts/languages/julia/README.md": "cef13e846fedb6465e3814f971d5a8894c40f331d6dc7c96583d59135b95d52f",
@@ -57,7 +57,7 @@
     "spec/SPEC_VERSION": "d915cc95d6ca8f47ae297713ed46d4e5c5d99ddd29fc3c61e263bdf305f2b5b0",
     "spec/contract-versions.json": "d958a963c76a9203120879c4e7a7983de7167f2f0d12458763e2faa744c05cbf",
     "spec/execution/errors.json": "036820b9f50b04be923a346d6222912fcf9afa575a03e0645dcb4c22b399ce6d",
-    "spec/parity/julia.md": "97dbf778d6e4eb34eb59ca59243b6c0da738655a912246fbbfe06236c8099f78",
+    "spec/parity/julia.md": "4c9733c5f02f0fa84c7b3177915e5bafd9b1f40b25a09b5fb31496964f0564ad",
     "spec/proposals/portable-config/README.md": "d155ec7b12970d552cca1568cf6834eb0019f64b6ae4dd918b7205c46ac8d591",
     "spec/proposals/portable-config/example.catalog-read.json": "562374ef7fa3674f5215a20ef6fb09e4bebdfea0b8afdc0a16783fb8bf058d23",
     "spec/proposals/portable-config/fixtures/manifest.json": "98f84dbf87a80c013fda0f0b5938f12d9064a7008c56998e773ad66f4f92c434",
@@ -127,5 +127,5 @@
     "test/portable_config.jl",
     "conformance/run.jl"
   ],
-  "version": "0.19.0"
+  "version": "0.20.0"
 }
