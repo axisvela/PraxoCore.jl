@@ -1,10 +1,10 @@
 {
   "generator": "scripts/languages/julia/build_julia_package.py",
   "inputs_lf_sha256": {
-    "language/julia/CHANGELOG.md": "bd9f47fc9f3b201c760e23d62699582f2ec0cab9837b8362822fde473f32fb0e",
+    "language/julia/CHANGELOG.md": "ff7a8e63aa69fdaa59645741ca5cdc08519a00a1ca283731cd690107e67141f6",
     "language/julia/LICENSE": "59324f426bcbfe5c8952892695c43510d757b598143b62d615165291265b48d1",
-    "language/julia/Project.toml": "66dfd133fcc4f444e964950f10d219c123adbfb0313f092a85f58796695884a0",
-    "language/julia/VERSION": "9ee118c5b49b6c7b1c1b7e2bfc322a7619f8bc84e5ea50d17183e178f6768293",
+    "language/julia/Project.toml": "5119c31d49a16c72a6c1b4bba2843cfe7cebb0da8499cb9a8ef75dd3dd230da2",
+    "language/julia/VERSION": "a324db7bdcbe6b77aa1d6e063f9a8112cc635f27ec7c55eb69252dcdaa0b0d93",
     "language/julia/conformance/contract.jl": "7f5229f43f6bdd6710d28acc0db80dbbb27201e33e2493b07b1391110fe772fb",
     "language/julia/conformance/core.jl": "c33b63c23f32729ae6be4ee5fb4ba55812fb5b657e73b99adfb598d4f6a0abf1",
     "language/julia/conformance/run.jl": "9bf19b73dcd3a5d15cbdd694f14d74ffde98e0ab05f17afcd51d9a2d67094aad",
@@ -23,7 +23,7 @@
     "language/julia/src/PluginProcess.jl": "28992539a63caba5b48f2e45e6d4248d3cdc5eafdbbdb05677a39f46a0f32deb",
     "language/julia/src/PortablePattern.jl": "3cac3d02f89063d1e13a96a24f359209eb42ac140cfee15abe32995e292379f3",
     "language/julia/src/PraxoCore.jl": "2f5d92f4cf5ee6d73b47df5dbf890cacc4976fc89e89d5a64809403f36a3c82d",
-    "language/julia/src/PraxoHttp.jl": "69dedee0e420bf54d61a18ba0f71251e1efdade8767a4c7bda9dffb292d36ca0",
+    "language/julia/src/PraxoHttp.jl": "b1b3793528ce3b997adba5c821386739d9d661e563a8f1a63fbeccc040aa28a2",
     "language/julia/src/Retriever.jl": "eda3564a578532ff70dff62a48482969b4824464c72e2837991cb79db96cc058",
     "language/julia/src/Runtime.jl": "8856adc720639628a1ba9133a5a4dd8f9a9d4db9340890f64a48712a451311aa",
     "language/julia/src/ToolCall.jl": "f94cfcce0f3697815710447a03f0109ea405cd548ea92eec319b9ba667e78e45",
@@ -43,7 +43,7 @@
     "language/julia/test/candidate_metadata.jl": "b7c5ba4b8bf5b84698fc60a722f22bf53018e6fc4c4372578d39d1971f8f278f",
     "language/julia/test/execution.jl": "520fe39ba25d96db617ffb50e667555d2423b3ed0b26ac73828f62490fb7c193",
     "language/julia/test/execution_runtime.jl": "9b83a65d099c796830a899e2206194524d6e7d2a573fd57fc2e6e5ea329da59c",
-    "language/julia/test/http_transport.jl": "fbe4ff4f246b53c47417efa953124489578730fdce7bad3237c91f13b78dc595",
+    "language/julia/test/http_transport.jl": "b796d06a4a359a49fdabb155e095de64299b5ba0d72321859878ba544bd16fed",
     "language/julia/test/jsonschema_pattern.jl": "4bad038ed33fb1609b17654a4b9d5f07cb793dd33bffe193bc2137cfb67fb99f",
     "language/julia/test/kelivela_adapter_test.jl": "628dd22a2633e8957ac2124bfe08522e3811a76735b493f1226a9cadc750c023",
     "language/julia/test/portable_config.jl": "2863432c0f11d30230cc6696305e297df68877e2c97942830dc185001b6cd73c",
@@ -57,7 +57,7 @@
     "spec/SPEC_VERSION": "d915cc95d6ca8f47ae297713ed46d4e5c5d99ddd29fc3c61e263bdf305f2b5b0",
     "spec/contract-versions.json": "d958a963c76a9203120879c4e7a7983de7167f2f0d12458763e2faa744c05cbf",
     "spec/execution/errors.json": "036820b9f50b04be923a346d6222912fcf9afa575a03e0645dcb4c22b399ce6d",
-    "spec/parity/julia.md": "4c9733c5f02f0fa84c7b3177915e5bafd9b1f40b25a09b5fb31496964f0564ad",
+    "spec/parity/julia.md": "8cea54fe625edfcca714529c768de1a8318b51fbbeecee218b23f11f2206a600",
     "spec/proposals/portable-config/README.md": "d155ec7b12970d552cca1568cf6834eb0019f64b6ae4dd918b7205c46ac8d591",
     "spec/proposals/portable-config/example.catalog-read.json": "562374ef7fa3674f5215a20ef6fb09e4bebdfea0b8afdc0a16783fb8bf058d23",
     "spec/proposals/portable-config/fixtures/manifest.json": "98f84dbf87a80c013fda0f0b5938f12d9064a7008c56998e773ad66f4f92c434",
@@ -113,7 +113,7 @@
     "spec/vectors/checkpoint.json": "b2fa575056de6c28449942a1c071077bf3d4424051a8e602e894612229fe55d1",
     "spec/vectors/context.json": "40290fd06b28a3718d1c3f6d8f1af2b6819130c5dfcedf169f8380b8dbb2b3b8",
     "spec/vectors/event.json": "2ed319695de72dc5e902131627fcbbf8e9aa19fc21603e9ddd6e63b0df856c7f",
-    "spec/vectors/jsonschema.json": "dd2086445ee7976a22648f539a957fc7ac8931a52a247ffc3ba98c94c6890286",
+    "spec/vectors/jsonschema.json": "148d4ea32d9d1c1bb0637c6409e3e1919781ace8ddc10cd71359d5eebb191bb1",
     "spec/vectors/memory.json": "e9b6bfa432e8d082061a69403bfb7fa2a202d64840b447c6e17ed18020d2a484",
     "spec/vectors/middleware.json": "ecd029074199e48fc3b79426c584053d5d19547248b08027191df5e15d8167ea",
     "spec/vectors/plugin.json": "e72d91b95ba99c0f67aaefd831e297bcdbebe1086e0bbeb4a554ed501186a9a1",
@@ -127,5 +127,5 @@
     "test/portable_config.jl",
     "conformance/run.jl"
   ],
-  "version": "0.20.0"
+  "version": "0.21.0"
 }

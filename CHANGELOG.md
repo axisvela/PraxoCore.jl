@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-22
+
+Source tag `julia/v0.21.0`.
+
+- Refuse redirects in the default `Downloads` HTTP transport used by model providers, Harmovela and OpenTelemetry sinks.
+
 ## 0.20.0 - 2026-12-21
 
 Source tag `julia/v0.20.0`.
