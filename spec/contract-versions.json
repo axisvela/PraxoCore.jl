@@ -7,9 +7,17 @@
       "wire": "wire-0.2.0"
     },
     "0.3.0": {
+      "status": "supported",
+      "vectors": "vectors-0.3.0",
+      "wire": "wire-0.3.0",
+      "execution": "execution-0.3.0"
+    },
+    "0.4.0": {
       "status": "active",
       "vectors": "vectors",
-      "wire": "wire"
+      "wire": "wire",
+      "execution": "execution",
+      "components": "contract-0.4.0"
     }
   }
 }
